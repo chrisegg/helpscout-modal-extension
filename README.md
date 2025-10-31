@@ -1,4 +1,4 @@
-# Helpscout Modal Extension
+# Help Scout Modal Extension
 This extension for Chrome and Firefox browsers adds support for opening file attachments in a modal.
 This extension has been tested for multiple Chrome-based browsers (i.e. Chrome, Arc, Brave) and Firefox. **Use at your own risk**
 
