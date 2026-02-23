@@ -38,9 +38,16 @@
             .join("\n");
     };
 
-    // Utility function to set styles
-    const setStyles = (element, styles) => {
-        Object.assign(element.style, styles);
+    // Utility function to set styles (useImportant to override host page CSS)
+    const setStyles = (element, styles, useImportant = false) => {
+        if (useImportant) {
+            Object.entries(styles).forEach(([key, value]) => {
+                const cssProp = key.replace(/([A-Z])/g, '-$1').toLowerCase().replace(/^-/, '');
+                element.style.setProperty(cssProp, value, 'important');
+            });
+        } else {
+            Object.assign(element.style, styles);
+        }
     };
 
     // Function to create a button with common styles
@@ -49,13 +56,15 @@
         button.textContent = text;
         setStyles(button, {
             padding: "6px 12px",
-            border: "1px solid #000",
-            color: "#000",
-            borderRadius: "4px",
-            background: "transparent",
             fontSize: "14px",
             cursor: "pointer",
         });
+        setStyles(button, {
+            border: "1px solid #000",
+            color: "#000",
+            background: "transparent",
+            borderRadius: "4px",
+        }, true);
         button.onclick = onClick;
         return button;
     };
@@ -92,6 +101,7 @@
             zIndex: "5000",
             fontFamily: "Arial, sans-serif",
         });
+        modal.style.colorScheme = "dark";
 
         // Click outside to close
         modal.addEventListener("click", (e) => {
@@ -101,18 +111,20 @@
         // Modal content box
         const modalContent = document.createElement("div");
         setStyles(modalContent, {
-            backgroundColor: "#000",
             width: MODAL_WIDTH,
             maxWidth: MODAL_MAX_WIDTH,
             borderRadius: "8px",
             boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.2)",
             position: "relative",
-            color: "#fff",
             display: "flex",
             flexDirection: "column",
             maxHeight: MODAL_MAX_HEIGHT,
             overflow: "hidden",
         });
+        setStyles(modalContent, {
+            backgroundColor: "#000",
+            color: "#fff",
+        }, true);
 
         // Modal header
         const header = document.createElement("div");
@@ -121,11 +133,13 @@
             justifyContent: "space-between",
             alignItems: "center",
             padding: "10px 20px",
-            backgroundColor: "#fff",
-            color: "#000",
             borderTopLeftRadius: "8px",
             borderTopRightRadius: "8px",
         });
+        setStyles(header, {
+            backgroundColor: "#fff",
+            color: "#000",
+        }, true);
 
         const title = document.createElement("h2");
         title.textContent = `${HEADER_TITLE} - ${originalFilename}`;
@@ -183,8 +197,11 @@
             whiteSpace: "pre-wrap",
             wordWrap: "break-word",
             fontSize: "14px",
-            color: "#fff",
         });
+        setStyles(contentContainer, {
+            color: "#fff",
+            backgroundColor: "#000",
+        }, true);
         contentContainer.innerHTML = displayContent;
 
         modalContent.appendChild(header);
