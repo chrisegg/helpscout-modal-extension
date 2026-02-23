@@ -5,6 +5,22 @@
     const MODAL_MAX_WIDTH = "800px";
     const HEADER_TITLE = "File Preview";
 
+    const DARK_THEME = {
+        modalContent: { bg: "#000", text: "#fff" },
+        header: { bg: "#fff", text: "#000" },
+        contentContainer: { bg: "#000", text: "#fff" },
+        button: { border: "1px solid #000", color: "#000", background: "transparent" },
+        colorScheme: "dark",
+        linkColor: "#4CA9FF",
+    };
+    const LIGHT_THEME = {
+        modalContent: { bg: "#fff", text: "#000" },
+        header: { bg: "#f9fafa", text: "#1d2b36" },
+        contentContainer: { bg: "#fff", text: "#000" },
+        button: { border: "1px solid #405261", color: "#405261", background: "transparent" },
+        colorScheme: "light",
+        linkColor: "#304ddb",
+    };
 
     // Function to escape HTML characters
     const escapeHtml = (text) => {
@@ -14,9 +30,9 @@
     };
 
     // Function to make URLs clickable in text
-    const makeLinksClickable = (text) => {
+    const makeLinksClickable = (text, linkColor = "#4CA9FF") => {
         const urlRegex = /(https?:\/\/[^\s\[\]()<>]+(?:\.[^\s\[\]()<>]+)+[^\s\[\]()<>]*)/g;
-        return text.replace(urlRegex, (url) => `<a href="${url}" target="_blank" style="color: #4CA9FF;">${url}</a>`);
+        return text.replace(urlRegex, (url) => `<a href="${url}" target="_blank" style="color: ${linkColor};">${url}</a>`);
     };
 
     // Function to pretty print JSON
@@ -51,7 +67,8 @@
     };
 
     // Function to create a button with common styles
-    const createButton = (text, onClick) => {
+    const createButton = (text, onClick, buttonStyle) => {
+        const style = buttonStyle || DARK_THEME.button;
         const button = document.createElement("button");
         button.textContent = text;
         setStyles(button, {
@@ -60,9 +77,9 @@
             cursor: "pointer",
         });
         setStyles(button, {
-            border: "1px solid #000",
-            color: "#000",
-            background: "transparent",
+            border: style.border,
+            color: style.color,
+            background: style.background,
             borderRadius: "4px",
         }, true);
         button.onclick = onClick;
@@ -70,7 +87,8 @@
     };
 
     // Function to create and show the custom modal
-    const createModal = (content, downloadUrl, originalFilename) => {
+    const createModal = (content, downloadUrl, originalFilename, isDarkMode = true) => {
+        const theme = isDarkMode ? DARK_THEME : LIGHT_THEME;
         const isJson = content.trim().startsWith("{") && content.trim().endsWith("}");
         const isCsv = originalFilename.endsWith(".csv");
 
@@ -79,7 +97,7 @@
             ? prettyPrintJson(content)
             : isCsv
             ? formatCsv(content)
-            : makeLinksClickable(escapeHtml(content));
+            : makeLinksClickable(escapeHtml(content), theme.linkColor);
 
         // Remove existing modal if present
         const existingModal = document.getElementById(MODAL_ID);
@@ -101,7 +119,7 @@
             zIndex: "5000",
             fontFamily: "Arial, sans-serif",
         });
-        modal.style.colorScheme = "dark";
+        modal.style.colorScheme = theme.colorScheme;
 
         // Click outside to close
         modal.addEventListener("click", (e) => {
@@ -122,8 +140,8 @@
             overflow: "hidden",
         });
         setStyles(modalContent, {
-            backgroundColor: "#000",
-            color: "#fff",
+            backgroundColor: theme.modalContent.bg,
+            color: theme.modalContent.text,
         }, true);
 
         // Modal header
@@ -137,8 +155,8 @@
             borderTopRightRadius: "8px",
         });
         setStyles(header, {
-            backgroundColor: "#fff",
-            color: "#000",
+            backgroundColor: theme.header.bg,
+            color: theme.header.text,
         }, true);
 
         const title = document.createElement("h2");
@@ -161,7 +179,7 @@
             }).catch(err => {
                 console.error("Error copying text: ", err);
             });
-        });
+        }, theme.button);
 
         // Download button
         const downloadButton = createButton("Download", () => {
@@ -182,7 +200,7 @@
                     URL.revokeObjectURL(url);
                 })
                 .catch(error => console.error("Error fetching the file:", error));
-        });
+        }, theme.button);
 
         // Append buttons to header
         buttonContainer.appendChild(copyButton);
@@ -199,8 +217,8 @@
             fontSize: "14px",
         });
         setStyles(contentContainer, {
-            color: "#fff",
-            backgroundColor: "#000",
+            color: theme.contentContainer.text,
+            backgroundColor: theme.contentContainer.bg,
         }, true);
         contentContainer.innerHTML = displayContent;
 
@@ -302,18 +320,20 @@
                 event.preventDefault();
                 const fullDownloadUrl = window.location.origin + href;
 
-                fetch(fullDownloadUrl)
-                    .then(response => {
-                        if (!response.ok) throw new Error("Network response was not ok");
-                        return response.text().then(content => ({
-                            content,
-                            originalFilename,
-                        }));
-                    })
-                    .then(({ content, originalFilename }) => {
-                        createModal(content, fullDownloadUrl, originalFilename);
-                    })
-                    .catch(error => console.error("Error fetching the file:", error));
+                chrome.storage.sync.get({ modalDarkMode: true }, (data) => {
+                    fetch(fullDownloadUrl)
+                        .then(response => {
+                            if (!response.ok) throw new Error("Network response was not ok");
+                            return response.text().then(content => ({
+                                content,
+                                originalFilename,
+                            }));
+                        })
+                        .then(({ content, originalFilename }) => {
+                            createModal(content, fullDownloadUrl, originalFilename, data.modalDarkMode);
+                        })
+                        .catch(error => console.error("Error fetching the file:", error));
+                });
             }
         }
     });

@@ -1,6 +1,6 @@
 {
   "name": "HelpScout Modal Extension",
-  "version": "1.2",
+  "version": "1.3",
   "author": "Chris Eggleston",
   "manifest_version": 3,
   "permissions": ["storage", "downloads", "activeTab", "scripting"],
